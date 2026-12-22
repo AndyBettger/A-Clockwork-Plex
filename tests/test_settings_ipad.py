@@ -109,6 +109,13 @@ class SettingsIpadTests(unittest.TestCase):
         self.assertIn("currentUnitPreset", self.client)
         self.assertIn("markDirty('weather')", self.client)
 
+    def test_autosave_serialises_only_dirty_sections_from_authoritative_snapshot(self):
+        self.assertIn("const settings = clone(loadedSettings || {})", self.client)
+        self.assertIn("if (!dirtySections.has(section)) return", self.client)
+        self.assertIn("if (dirtySections.has('weather'))", self.client)
+        self.assertIn("if (!dirtySections.has(domain)) return", self.client)
+        self.assertIn("settings[domain] = provider.get()", self.client)
+
     def test_receiver_management_and_live_eq_remain_first_class_settings(self):
         self.assertIn('data-setting-path="airplay.receiver_name"', self.template)
         self.assertIn("Save and restart AirPlay", self.template)
@@ -195,8 +202,10 @@ class SettingsIpadTests(unittest.TestCase):
         self.assertIn("window.ACPUnifiedSettings.registerDomain('news'", self.news_settings)
         self.assertIn("window.ACPUnifiedSettings?.markDirty?.('news')", self.news_settings)
         self.assertIn("const FEED_VALIDATE_API = '/api/news/feed/validate';", self.news_settings)
-        self.assertEqual(self.news_settings.count("fetch("), 1)
+        self.assertIn("const NEWS_REFRESH_API = '/api/news/refresh';", self.news_settings)
+        self.assertEqual(self.news_settings.count("fetch("), 2)
         self.assertIn("fetch(FEED_VALIDATE_API", self.news_settings)
+        self.assertIn("fetch(NEWS_REFRESH_API", self.news_settings)
         self.assertIn("method: 'POST'", self.news_settings)
         self.assertIn("cache: 'no-store'", self.news_settings)
         self.assertNotIn("'/api/settings'", self.news_settings)
@@ -221,7 +230,7 @@ class SettingsIpadTests(unittest.TestCase):
         self.assertIn('_wrap_news_settings_mode_option(core)', news_ui)
         self.assertIn('{"id": "news", "label": "News"}', news_ui)
 
-    def test_news_is_rendered_in_both_production_settings_destination_lists(self):
+    def test_production_settings_renders_svg_cog_and_both_news_destinations(self):
         script = "\n".join(
             [
                 "from app import runner",
@@ -230,6 +239,10 @@ class SettingsIpadTests(unittest.TestCase):
                 "response = runner.app.test_client().get('/settings')",
                 "assert response.status_code == 200, response.status_code",
                 "html = response.get_data(as_text=True)",
+                "hero = html.split('settings-ipad-hero', 1)[1].split('</header>', 1)[0]",
+                "assert '⚙' not in hero and '<h1>Settings</h1>' in hero",
+                "assert '<svg' in hero and 'aria-hidden=\"true\"' in hero and 'currentColor' in hero",
+                "assert '<path ' in hero and '<circle ' in hero",
                 "assert html.count('<option value=\"news\">News</option>') == 2, html.count('<option value=\"news\">News</option>')",
             ]
         )
