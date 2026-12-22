@@ -230,7 +230,7 @@ class SettingsIpadTests(unittest.TestCase):
         self.assertIn('_wrap_news_settings_mode_option(core)', news_ui)
         self.assertIn('{"id": "news", "label": "News"}', news_ui)
 
-    def test_news_is_rendered_in_both_production_settings_destination_lists(self):
+    def test_production_settings_renders_svg_cog_and_both_news_destinations(self):
         script = "\n".join(
             [
                 "from app import runner",
@@ -239,6 +239,10 @@ class SettingsIpadTests(unittest.TestCase):
                 "response = runner.app.test_client().get('/settings')",
                 "assert response.status_code == 200, response.status_code",
                 "html = response.get_data(as_text=True)",
+                "hero = html.split('settings-ipad-hero', 1)[1].split('</header>', 1)[0]",
+                "assert '⚙' not in hero and '<h1>Settings</h1>' in hero",
+                "assert '<svg' in hero and 'aria-hidden=\"true\"' in hero and 'currentColor' in hero",
+                "assert '<path ' in hero and '<circle ' in hero",
                 "assert html.count('<option value=\"news\">News</option>') == 2, html.count('<option value=\"news\">News</option>')",
             ]
         )

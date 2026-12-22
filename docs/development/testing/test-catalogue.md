@@ -1,3 +1,21 @@
+## 22 December 2026 — Vertical lift and Settings cog retest
+
+**VL-001 failed visually on `plexamp-bedroom` at `74fb3566`.** The saved and effective Vertical lift settings matched CSS at 2000ms for pages and 1000ms for navigation. WebKitGTK 2.54.0 used shared memory at 853×480. All six standard routes settled with zero native errors and no remaining guards. Both vertical effects reported 2000ms on each route. The separate seventh route opened Settings.
+
+The 02:14:47 WayVNC recording shows both defects from the original Horizontal slide run. Examples from the sampled frames follow.
+
+| Time | Visible defect |
+| --- | --- |
+| 24.10s and 44.20s | A line crosses the BBC logo and category buttons during both entries. Both refreshes and logo decodes completed, with content waits of 71ms and 131ms. |
+| 25.10s and 45.00s | The Weather heading returns over News by keyboard and drawer. |
+| 31.70s and 53.50s | The News menu and cards reappear over Clock. |
+| 37.40s | Clock digits return over Weather. |
+| 63.83s | The Settings heading shows a crossed box while the drawer cog renders normally. |
+
+**VL-002 awaits the Pi.** The configured preview now moves full-size copies vertically using the same easing and handoff as Horizontal slide. The outgoing page fades up by 4vh and stays hidden while the destination finishes at zero offset. The shared Settings template replaces the emoji with the drawer's SVG geometry and inherits the theme colour. This icon change also applies to the normal browser.
+
+**Local verification.** All 75 JavaScript and 103 targeted Python tests passed. A headless WebKit 26.5 run at 853×480 used sample data, the six standard routes and a seventh drawer visit to Settings. All seven lifts used `frame-transform` (2003–2015ms) with zero native captures or retained copies. Across 229 animation and handoff samples the News menu, logo, buttons and cards matched the underlying layout within 0.01px after accounting for translation. The Settings form loaded with a visible 26px cog matching the drawer path. Check the actual Pi recording before closing either issue. [Pi procedure](webkit-transition-settings.md) · [Results CSV](webkit-transition-results.csv)
+
 ## 22 December 2026 — Horizontal slide passes Round 1
 
 **HS-002 passed on `plexamp-bedroom` at `a707bb32`.** WebKitGTK 2.54.0 ran at 853×480 with forced shared memory. Saved settings, effective style and CSS agreed on Horizontal slide with 2000ms for pages and 1000ms for the drawer. All six routes settled without errors. Each used `frame-transform` and released both copies. No native transitions ran.

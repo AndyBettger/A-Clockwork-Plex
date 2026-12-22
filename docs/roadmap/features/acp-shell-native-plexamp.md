@@ -5,6 +5,12 @@
 **Project overview:** [ROADMAP.md](../ROADMAP.md) · **Preserved #94 detailed chronology:** [progress history through 29 October](acp-shell-native-plexamp-progress-history-through-2026-10-29.md) · **Test evidence:** [test catalogue](../../development/testing/test-catalogue.md).
 
 
+## 22 December 2026 — Vertical lift and Settings cog retest
+
+**VL-001 failed on the Pi at `74fb3566`.** The outgoing page flashed back and a vertical line crossed both News entries despite six completed native transitions. The additional Settings visit exposed a missing glyph in the heading. [Recording and local checks](../../development/testing/test-catalogue.md#22-december-2026--vertical-lift-and-settings-cog-retest)
+
+**VL-002 awaits the Pi.** The configured Vertical lift preview now moves full-page copies. Settings uses the drawer cog artwork in both interfaces. Repeat the six routes at 2000/1000ms, then check Settings separately. Round 1 remains at 3 of 9 passes. Cover reveal follows a clean lift retest. [Pi procedure](../../development/testing/webkit-transition-settings.md) · [Results CSV](../../development/testing/webkit-transition-results.csv)
+
 ## 22 December 2026 — Horizontal slide passes Round 1
 
 **HS-002 passed on the Pi at `a707bb32`.** All six keyboard and drawer routes settled. The reviewed frames showed no return of the outgoing page and no vertical line through the News menu on either visit. [Recording and timing evidence](../../development/testing/test-catalogue.md#22-december-2026--horizontal-slide-passes-round-1)

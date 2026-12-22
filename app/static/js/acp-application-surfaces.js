@@ -706,8 +706,9 @@
     // Lay out and scroll each copy once. Move the whole viewport so the
     // News rail, logo and cards travel together. Crossfade stays stationary.
     const grow = state.style === 'grow-fade';
-    const slide = state.style === 'horizontal-slide';
-    const moves = grow || slide;
+    const lift = state.style === 'vertical-lift';
+    const moves = grow || lift || state.style === 'horizontal-slide';
+    const offset = (percent) => lift ? `translateY(${percent}vh)` : `translateX(${percent}vw)`;
     for (const { mask, layer } of [outgoing, incoming]) {
       layer.style.setProperty('transform', 'none', 'important');
       mask.style.willChange = moves ? 'transform, opacity' : 'opacity';
@@ -719,10 +720,10 @@
       if (grow) {
         outgoing.mask.style.transform = `translateY(${-7 * progress}px) scale(${1 - .015 * progress})`;
         incoming.mask.style.transform = `translateY(${10 * (1 - progress)}px) scale(${.976 + .024 * progress})`;
-      } else if (slide) {
-        // Match acp-out/in-horizontal-slide, including direct News → Clock.
-        outgoing.mask.style.transform = `translateX(${-4 * progress}vw)`;
-        incoming.mask.style.transform = `translateX(${5 * (1 - progress)}vw)`;
+      } else if (moves) {
+        // Both slide and lift use the same viewport percentages on their own axis.
+        outgoing.mask.style.transform = offset(-4 * progress);
+        incoming.mask.style.transform = offset(5 * (1 - progress));
       }
     };
     const sample = (point) => {
@@ -768,7 +769,7 @@
 
   async function preparedPageCopyCommit(from, to, style, commit) {
     // Developer-only copies with explicit final styles and a covered handoff.
-    // The fades and slide avoid native snapshot teardown. Cover retains its width masks.
+    // The fades, slide and lift avoid native snapshot teardown. Cover retains its width masks.
     const cover = style === 'cover-reveal';
     const className = cover ? 'acp-webkit-news-cover-viewport' : 'acp-webkit-page-copy-viewport';
     const width = window.innerWidth;
@@ -996,7 +997,7 @@
           async liveCommit({ commit } = {}) {
             await ordinaryLiveCommit(from, commit);
           },
-          ...(fadeTrial && ['grow-fade', 'crossfade', 'horizontal-slide'].includes(trialStyle)
+          ...(fadeTrial && ['grow-fade', 'crossfade', 'horizontal-slide', 'vertical-lift'].includes(trialStyle)
             ? { copyCommit: ({ commit }) => preparedPageCopyCommit(from, surface, trialStyle, commit) }
             : {}),
           ...(newsCoverTrial && trialStyle === 'cover-reveal'

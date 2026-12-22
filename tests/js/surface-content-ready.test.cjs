@@ -517,13 +517,12 @@ test('News Cover uses the actual CSS duration, including zero and seconds units'
   }
 });
 
-test('only the configured preview offers page copies for the fades and Horizontal slide', async () => {
-  for (const style of ['grow-fade', 'crossfade', 'horizontal-slide']) {
+test('only the configured preview offers page copies for the fades, slide and lift', async () => {
+  for (const style of ['grow-fade', 'crossfade', 'horizontal-slide', 'vertical-lift']) {
     const normal = fixture({ style });
     assert.equal((await normal.registry.get('weather').prepare()).copyCommit, undefined);
   }
-  for (const style of ['vertical-lift', 'zoom',
-    'blur-dissolve', 'spatial-row', 'none', 'cover-reveal']) {
+  for (const style of ['zoom', 'blur-dissolve', 'spatial-row', 'none', 'cover-reveal']) {
     const f = fixture({ fadeCopies: true, liveCover: true, style });
     assert.equal((await f.registry.get('news').prepare()).copyCommit, undefined);
   }
@@ -583,59 +582,61 @@ test('Crossfade waits for News, blends stationary copies and hides Weather befor
   assert.equal(f.body.children.length, 0);
 });
 
-test('Horizontal slide moves whole pages, waits for News and never replays the source at handoff', async () => {
-  const f = fixture({ fadeCopies: true, liveCover: true, style: 'horizontal-slide' });
-  const prepared = await f.registry.get('news').prepare({ from: 'weather' });
-  const pending = prepared.copyCommit({ commit: () => prepared.beforeSnapshot() });
-  await flush();
-  f.refresh.resolve(true);
-  await flush();
-  assert.ok(f.calls.includes('decode'));
-  assert.deepEqual(f.guards.map(layer => layer.surface), ['weather'], 'await logo before copying News');
-  assert.equal(f.screen.style.visibility, 'hidden');
-  f.image.resolve();
-  await flush();
-  await f.paintFrame(100);
-  await f.paintFrame(200);
-  const state = f.window.__acpWebkitPageCopiesLast;
-  const [outgoing, incoming] = f.body.children;
-  assert.equal(state.renderer, 'frame-transform');
-  assert.deepEqual(f.guards.map(layer => layer.surface), ['weather', 'news']);
-  assert.equal(outgoing.style.transform, 'translateX(0vw)');
-  assert.equal(incoming.style.transform, 'translateX(5vw)');
-  for (const mask of [outgoing, incoming]) {
-    assert.equal(mask.style.willChange, 'transform, opacity');
-    assert.equal(mask.style.width, '853px');
-    assert.equal(mask.style.height, '480px');
-    assert.equal(mask.children[0].style.transform, 'none');
-  }
-  await f.paintFrame(300);
-  await f.paintFrame(1300);
-  const progress = Number(incoming.style.opacity);
-  assert.ok(progress > .5 && progress < 1);
-  assert.equal(outgoing.style.opacity, String(1 - progress));
-  assert.equal(outgoing.style.transform, `translateX(${-4 * progress}vw)`);
-  assert.equal(incoming.style.transform, `translateX(${5 * (1 - progress)}vw)`);
-  assert.equal(f.screen.style.visibility, 'hidden');
-  await f.paintFrame(2300);
-  assert.equal(state.phase, 'handoff');
-  assert.equal(state.elapsedMs, 2000);
-  assert.equal(outgoing.style.visibility, 'hidden');
-  assert.equal(outgoing.style.opacity, '0');
-  assert.equal(outgoing.style.transform, 'translateX(-4vw)');
-  assert.equal(incoming.style.transform, 'translateX(0vw)');
-  assert.equal(incoming.style.opacity, '1');
-  assert.equal(f.screen.style.visibility, '');
-  await f.paintFrame(2400);
-  assert.equal(f.body.children.length, 2);
-  assert.equal(outgoing.style.visibility, 'hidden');
-  assert.equal(incoming.style.opacity, '1');
-  await f.paintFrame(2500);
-  await pending;
-  assert.equal(state.phase, 'released');
-  assert.equal(f.body.children.length, 0);
-  assert.equal(f.animations.length, 0);
-});
+for (const [style, axis, unit] of [['horizontal-slide', 'X', 'vw'], ['vertical-lift', 'Y', 'vh']]) {
+  test(`${style} moves whole pages, waits for News and never replays the source at handoff`, async () => {
+    const f = fixture({ fadeCopies: true, liveCover: true, style });
+    const prepared = await f.registry.get('news').prepare({ from: 'weather' });
+    const pending = prepared.copyCommit({ commit: () => prepared.beforeSnapshot() });
+    await flush();
+    f.refresh.resolve(true);
+    await flush();
+    assert.ok(f.calls.includes('decode'));
+    assert.deepEqual(f.guards.map(layer => layer.surface), ['weather'], 'await logo before copying News');
+    assert.equal(f.screen.style.visibility, 'hidden');
+    f.image.resolve();
+    await flush();
+    await f.paintFrame(100);
+    await f.paintFrame(200);
+    const state = f.window.__acpWebkitPageCopiesLast;
+    const [outgoing, incoming] = f.body.children;
+    assert.equal(state.renderer, 'frame-transform');
+    assert.deepEqual(f.guards.map(layer => layer.surface), ['weather', 'news']);
+    assert.equal(outgoing.style.transform, `translate${axis}(0${unit})`);
+    assert.equal(incoming.style.transform, `translate${axis}(5${unit})`);
+    for (const mask of [outgoing, incoming]) {
+      assert.equal(mask.style.willChange, 'transform, opacity');
+      assert.equal(mask.style.width, '853px');
+      assert.equal(mask.style.height, '480px');
+      assert.equal(mask.children[0].style.transform, 'none');
+    }
+    await f.paintFrame(300);
+    await f.paintFrame(1300);
+    const progress = Number(incoming.style.opacity);
+    assert.ok(progress > .5 && progress < 1);
+    assert.equal(outgoing.style.opacity, String(1 - progress));
+    assert.equal(outgoing.style.transform, `translate${axis}(${-4 * progress}${unit})`);
+    assert.equal(incoming.style.transform, `translate${axis}(${5 * (1 - progress)}${unit})`);
+    assert.equal(f.screen.style.visibility, 'hidden');
+    await f.paintFrame(2300);
+    assert.equal(state.phase, 'handoff');
+    assert.equal(state.elapsedMs, 2000);
+    assert.equal(outgoing.style.visibility, 'hidden');
+    assert.equal(outgoing.style.opacity, '0');
+    assert.equal(outgoing.style.transform, `translate${axis}(-4${unit})`);
+    assert.equal(incoming.style.transform, `translate${axis}(0${unit})`);
+    assert.equal(incoming.style.opacity, '1');
+    assert.equal(f.screen.style.visibility, '');
+    await f.paintFrame(2400);
+    assert.equal(f.body.children.length, 2);
+    assert.equal(outgoing.style.visibility, 'hidden');
+    assert.equal(incoming.style.opacity, '1');
+    await f.paintFrame(2500);
+    await pending;
+    assert.equal(state.phase, 'released');
+    assert.equal(f.body.children.length, 0);
+    assert.equal(f.animations.length, 0);
+  });
+}
 
 test('Grow/fade advances on frame timestamps and retains the final copy through live handoff', async () => {
   const f = fixture({ fadeCopies: true, style: 'grow-fade' });
@@ -691,7 +692,7 @@ test('Grow/fade advances on frame timestamps and retains the final copy through 
   assert.equal(f.window.__acpWebkitPageCopiesLast.style, 'grow-fade');
 });
 
-for (const style of ['grow-fade', 'crossfade', 'horizontal-slide']) {
+for (const style of ['grow-fade', 'crossfade', 'horizontal-slide', 'vertical-lift']) {
   test(`real host completes all six ${style} routes with one commit each and no native snapshots`, async () => {
     const f = fixture({ fadeCopies: true, liveCover: true, style });
     const native = installRealHost(f);
