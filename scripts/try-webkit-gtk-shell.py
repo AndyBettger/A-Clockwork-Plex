@@ -409,7 +409,7 @@ CONFIGURED_TRANSITION_TRIAL_SCRIPT = r"""
   window.__acpWebkitContentReadyTrial = true;
   window.__acpWebkitNewsLiveCoverTrial = true;
   window.__acpWebkitFrameStripTrial = true;
-  window.__acpWebkitGrowFadeCopyTrial = true;
+  window.__acpWebkitFadeCopyTrial = true;
 })()
 """
 
@@ -576,7 +576,7 @@ SURFACE_TRANSITION_METRICS_SCRIPT = r"""
    newsLiveCoverApplied: window.__acpWebkitNewsLiveCoverApplied || 0,
    newsLiveCover: window.__acpWebkitNewsLiveCoverLast || null,
    newsCoverCount: document.querySelectorAll('.acp-webkit-news-cover-viewport').length,
-   pageCopiesTrial: window.__acpWebkitGrowFadeCopyTrial === true,
+   pageCopiesTrial: window.__acpWebkitFadeCopyTrial === true,
    pageCopiesApplied: window.__acpWebkitPageCopiesApplied || 0,
    pageCopies: window.__acpWebkitPageCopiesLast || null,
    pageCopyCount: document.querySelectorAll('.acp-webkit-page-copy-viewport').length,
@@ -1183,8 +1183,9 @@ def show_window(args, Gtk, Gdk, GLib, WebKit2):
               flush=True)
         if args.surface_transition_mode == "configured":
             print("ACP WebKit probe: Settings-driven profile: saved style/page/nav durations; "
-                  "no forced style. Accepted content staging, Cover-only News copies, "
-                  "Grow/fade frame-transform candidate, F10 spatial row and F11 navigation enabled. F8 reloads saved Settings "
+                  "no forced style. Content staging, News copies for Cover, "
+                  "Grow/fade frame-transform, Crossfade frame-opacity, "
+                  "F10 spatial row and F11 navigation enabled. F8 reloads saved Settings "
                   "on Clock; session deadline unchanged. Save changes in the normal ACP "
                   "window; this proxy still refuses writes. Check configuredSettings, "
                   "nativeTransitions and renderer duration metrics.", flush=True)

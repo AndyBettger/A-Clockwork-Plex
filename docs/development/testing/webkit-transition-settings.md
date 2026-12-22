@@ -8,14 +8,16 @@ Issue #94, development Pi only. This checks saved Settings against the ephemeral
 
 [Results CSV](webkit-transition-results.csv) is the maintained attempt log: one row per style/attempt, with timings, Settings/API evidence, visual result, next action and attachment names. Preserve failed attempts when appending retests. Blank measurements mean no result, not zero or PASS. Earlier preview acceptance is separate from this standardized round.
 
-**Grow and fade passed Round 1. Crossfade (CF-001) is next.** All six Grow and fade routes settled on `521535c6`. The operator saw smoother motion and the outgoing page stayed gone. Weather → News had 46 and 47 callbacks by keyboard and drawer, up from seven each. Eight styles await a Round 1 result. [GF-004 Pi measurements](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1)
+**Grow and fade passed. Crossfade needs a Pi retest (CF-002).** On 18 November all six CF-001 routes finished, but the old page flashed back with both input methods. Weather reappeared over News twice in the recording. Keep the same timings and repeat Crossfade before Horizontal slide. [Pi evidence and local checks](test-catalogue.md#22-december-2026--crossfade-retest) · [Grow and fade pass](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1)
 
 ## Start the Settings-driven preview
 
-In the **normal ACP window**, open **Settings → Display → Motion**, choose **Crossfade**, keep **page transition 2000ms / navigation transition 1000ms** and save. The GF-004 build of ACP already supports this test. If the preview is still open and idle, return to it and press **F8** to reload Clock with the saved settings. If the preview has ended, start a fresh one from Clock with the following command.
+In the **normal ACP window**, check **Settings → Display → Motion**. Keep **Crossfade**, **page transition 2000ms** and **navigation transition 1000ms**. Save only if a setting changed. Close any older preview with Escape. On the feature branch, pull the new script and start a fresh preview for CF-002.
 
 ```bash
-cd ~/A-Clockwork-Plex
+cd ~/A-Clockwork-Plex &&
+git pull --ff-only &&
+git rev-parse --short=8 HEAD &&
 env -u WEBKIT_DISABLE_DMABUF_RENDERER \
   WEBKIT_DMABUF_RENDERER_FORCE_SHM=1 \
   /usr/bin/python3 scripts/try-webkit-gtk-shell.py \
@@ -26,7 +28,7 @@ env -u WEBKIT_DISABLE_DMABUF_RENDERER \
   --seconds 300 --width 853 --height 480 --fullscreen
 ```
 
-The configured profile reads the saved style and both timings. It enables F11 navigation, F10 for Spatial routes, covered content preparation and News copies for Cover Reveal. For Grow and fade, GF-004 uses each frame timestamp to set the opacity and centred transform of the source and destination viewports. Each page keeps its layout and scroll position. The renderer hides the old page before the live destination takes over.
+The configured profile reads the saved style and both timings. It enables F11 navigation, F10 for Spatial routes, covered content preparation and News copies for Cover Reveal. Both fades update two full-size page copies on each animation frame. Grow and fade also scales and moves the copies. Crossfade changes only their opacity. The outgoing copy is hidden before the live destination paints underneath the opaque incoming copy.
 
 Leave F6/F7/F10/F11 untouched during this matrix so the accepted comparison settings stay consistent.
 
@@ -48,9 +50,9 @@ For each style, run **F2 → F3 → F1** from Clock, then **drawer Weather → N
 | Spatial row (prototype) | `spatial-row` | Clock↔News traverses Weather; configured duration covers the whole movement |
 | Instant | `none` | No timed page animation; a stored page duration does not enable one |
 
-**CF-001 checks.** The pages should stay in place as one fades out and the other fades in. Watch both entries into News and the first second after each handoff for the outgoing page flashing back. Keep the output and recording together.
+**CF-002 checks.** The pages should stay in place as one fades out and the other fades in. Watch for the clock digits over Weather, the Weather heading returning over News, and any jump in the News logo or cards. Confirm that the drawer selection and final pill are correct. Keep the command output with the recording.
 
-For the ordinary day renderer, expect six changed and settled routes, six native transitions started/ready/finished, zero route or native errors and zero uses of Grow and fade copies. Look for `configuredSettings.matches: true`, style `crossfade`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. If WebKit exposes the animation timings, both `acp-in-crossfade` and `acp-out-crossfade` should report 2000ms.
+At rest after the final Home route, expect `configuredSettings.matches` to be true, style `crossfade`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. Both `changed` and `settled` should reach 6, with zero failures. Expect `pageCopiesApplied` of 6, `pageCopies.renderer` of `frame-opacity`, phase `released`, duration 2000ms, and zero attached copies or native transitions. Both transforms should stay `none`. If the preview reports native Crossfade effects, check the revision and relaunch before judging the result.
 
 For later normal day-renderer tests: the remaining ordinary styles use **6 native transitions**, Cover **4 native + 2 News copy reveals**, Spatial **6 frame-strip movements**, Instant **no native/copy/strip animation**. No retained guard/mask/strip at rest. Record `astronomyNightActive` and actual renderer: the existing Astronomy Red live-DOM path can legitimately replace native capture. Native promise failures, incomplete content waits, incorrect style/duration, visual artifacts or missing route completion are not passes.
 
@@ -66,7 +68,7 @@ Page and drawer timing must vary independently. Total request time includes prep
 - `cssPageDuration` / `cssNavigationDuration` expose the actual root CSS timing variables; `navChrome` includes computed drawer/handle transition durations. Page values normalize in 50ms steps, navigation in 20ms steps, retaining zero.
 - `nativeTransitions.lastPresentation` reports the style/requested duration/CSS value at capture and samples available `acp-in-*` / `acp-out-*` animation timings once at native readiness. `not-exposed` / `unavailable` explicitly means no effect-level timing evidence, not a fabricated success. `coverReveal` remains a compatibility alias for these native counters in configured mode.
 - `newsLiveCover.durationMs` and `frameStripLast.durationMs` report the copy/Spatial renderer's actual configured animation budget. `prefersReducedMotion` records the system preference; note any legitimate reduced-motion override.
-- `pageCopies` reports Grow/fade's route, renderer, phase, preparation time, duration budget and frame-loop measurements. The GF-004 `samples` contain the two masks' computed opacity and transform at the start, near the middle when a callback is available, and at the end. Zero duration or reduced motion produces just a final sample. The incoming mask ends at opacity 1 and the identity transform, and the outgoing mask ends at opacity 0. `pageCopiesApplied` counts uses and `pageCopyCount` counts masks still attached.
+- `pageCopies` reports the route, renderer, phase, preparation time, duration budget and frame timings for Grow and fade (`frame-transform`) and Crossfade (`frame-opacity`). Samples record computed opacity and transform at the start, near the middle when a callback is available, and at the end. Zero duration or reduced motion produces just a final sample. The incoming copy ends at opacity 1 and the outgoing copy at 0. `pageCopiesApplied` counts uses and `pageCopyCount` counts copies still attached.
 - The CSV records whether the old page returned, the fewest frame callbacks, the longest callback gap and the longest frame loop. These three frame statistics use only routes with final frame timings. The last column gives the number of such routes. A route can settle between log samples. Its in-progress values belong in the per-route notes.
 - F8 is an intentional document boundary. Ordinary F1–F5/drawer changes must remain same-document. Check completion/errors and video per style, rather than adding counters across F8 resets.
 

@@ -16,7 +16,7 @@ const deferred = () => {
 };
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 
-function fixture({ enabled = true, liveCover = false, growCopies = false, duration = 2000, style = 'cover-reveal' } = {}) {
+function fixture({ enabled = true, liveCover = false, fadeCopies = false, duration = 2000, style = 'cover-reveal' } = {}) {
   const calls = [], registry = new Map(), timers = new Map();
   const refresh = deferred(), forecast = deferred(), completion = deferred(), image = deferred();
   let now = 0, timerId = 0;
@@ -61,7 +61,7 @@ function fixture({ enabled = true, liveCover = false, growCopies = false, durati
   const window = {
     __acpWebkitContentReadyTrial: enabled,
     __acpWebkitNewsLiveCoverTrial: liveCover,
-    __acpWebkitGrowFadeCopyTrial: growCopies,
+    __acpWebkitFadeCopyTrial: fadeCopies,
     innerWidth: 853, innerHeight: 480,
     getComputedStyle: (node) => ({ ...node?.style, getPropertyValue: () => `${duration}ms` }),
     ACPWeatherSurface: { refresh: () => { calls.push('weather-refresh'); return refresh.promise; } },
@@ -90,7 +90,7 @@ function fixture({ enabled = true, liveCover = false, growCopies = false, durati
     },
     nextFrame: () => {
       calls.push('paint-frame');
-      return growCopies ? new Promise(resolve => frameWaiters.push(resolve)) : Promise.resolve();
+      return fadeCopies ? new Promise(resolve => frameWaiters.push(resolve)) : Promise.resolve();
     },
     applicationTransitionDurationMs: () => duration,
     applicationTransitionStyle: () => style,
@@ -517,18 +517,74 @@ test('News Cover uses the actual CSS duration, including zero and seconds units'
   }
 });
 
-test('Grow/fade copy hook is opt-in and cannot replace another configured style', async () => {
-  const normal = fixture({ style: 'grow-fade' });
-  assert.equal((await normal.registry.get('weather').prepare()).copyCommit, undefined);
-  for (const style of ['crossfade', 'horizontal-slide', 'vertical-lift', 'zoom',
+test('only the configured preview offers page copies for the two fade styles', async () => {
+  for (const style of ['grow-fade', 'crossfade']) {
+    const normal = fixture({ style });
+    assert.equal((await normal.registry.get('weather').prepare()).copyCommit, undefined);
+  }
+  for (const style of ['horizontal-slide', 'vertical-lift', 'zoom',
     'blur-dissolve', 'spatial-row', 'none', 'cover-reveal']) {
-    const f = fixture({ growCopies: true, liveCover: true, style });
+    const f = fixture({ fadeCopies: true, liveCover: true, style });
     assert.equal((await f.registry.get('news').prepare()).copyCommit, undefined);
   }
 });
 
+test('Crossfade waits for News, blends stationary copies and hides Weather before release', async () => {
+  const f = fixture({ fadeCopies: true, liveCover: true, style: 'crossfade' });
+  const prepared = await f.registry.get('news').prepare({ from: 'weather' });
+  const pending = prepared.copyCommit({ commit: () => prepared.beforeSnapshot() });
+  await flush();
+  const state = f.window.__acpWebkitPageCopiesLast;
+  assert.equal(state.phase, 'preparing');
+  assert.deepEqual(f.guards.map(layer => layer.surface), ['weather']);
+  f.refresh.resolve(true);
+  await flush();
+  assert.ok(f.calls.includes('decode'));
+  assert.equal(f.screen.style.visibility, 'hidden');
+  assert.equal(f.body.children.length, 1, 'still covered until the logo is ready');
+  f.image.resolve();
+  await flush();
+  await f.paintFrame(100);
+  await f.paintFrame(200);
+  const [outgoing, incoming] = f.body.children;
+  assert.deepEqual(f.guards.map(layer => layer.surface), ['weather', 'news']);
+  assert.equal(state.renderer, 'frame-opacity');
+  assert.equal(outgoing.style.opacity, '1');
+  assert.equal(incoming.style.opacity, '0');
+  for (const mask of [outgoing, incoming]) {
+    assert.equal(mask.style.willChange, 'opacity');
+    assert.equal(mask.style.width, '853px');
+    assert.equal(mask.style.height, '480px');
+  }
+  await f.paintFrame(300);
+  await f.paintFrame(1300);
+  const middle = Number(incoming.style.opacity);
+  assert.ok(middle > .5 && middle < 1);
+  assert.equal(outgoing.style.opacity, String(1 - middle));
+  assert.equal(f.screen.style.visibility, 'hidden');
+  await f.paintFrame(2300);
+  assert.equal(state.phase, 'handoff');
+  assert.equal(state.elapsedMs, 2000);
+  assert.equal(outgoing.style.opacity, '0');
+  assert.equal(outgoing.style.visibility, 'hidden');
+  assert.equal(incoming.style.opacity, '1');
+  assert.equal(f.screen.style.visibility, '');
+  assert.deepEqual(Array.from(state.samples, sample => sample.point), ['start', 'middle', 'final']);
+  for (const sample of state.samples) {
+    assert.equal(sample.incoming.transform, undefined);
+    assert.equal(sample.outgoing.transform, undefined);
+  }
+  await f.paintFrame(2400);
+  assert.equal(f.body.children.length, 2, 'keep the destination covered for both paint ticks');
+  await f.paintFrame(2500);
+  await pending;
+  assert.equal(state.phase, 'released');
+  assert.equal(outgoing.style.visibility, 'hidden');
+  assert.equal(f.body.children.length, 0);
+});
+
 test('Grow/fade advances on frame timestamps and retains the final copy through live handoff', async () => {
-  const f = fixture({ growCopies: true, style: 'grow-fade' });
+  const f = fixture({ fadeCopies: true, style: 'grow-fade' });
   const parent = {}; f.screen.parentNode = parent;
   f.scroller.scrollTop = 120;
   const prepared = await f.registry.get('weather').prepare({ from: 'clock' });
@@ -581,65 +637,71 @@ test('Grow/fade advances on frame timestamps and retains the final copy through 
   assert.equal(f.window.__acpWebkitPageCopiesLast.style, 'grow-fade');
 });
 
-test('real host completes all six Grow/fade routes with one commit each and no native snapshots', async () => {
-  const f = fixture({ growCopies: true, liveCover: true, style: 'grow-fade' });
-  const native = installRealHost(f);
-  f.context.document.documentElement.dataset.transitionStyle = 'grow-fade';
-  f.refresh.resolve(true); f.forecast.resolve(); f.completion.resolve(); f.image.resolve();
-  const routes = ['weather', 'news', 'clock', 'weather', 'news', 'clock'];
-  for (const [index, target] of routes.entries()) {
-    const pending = f.window.ACPSurfaceHost.navigate(target, { history: false,
-      source: index < 3 ? 'webkit-read-only-surface-trial' : 'navigation-link' });
-    await flush();
-    assert.equal(f.window.ACPSurfaceHost.isTransitioning(), true);
-    await f.finishFrames();
-    assert.equal((await pending).accepted, true);
-    assert.equal(f.animations.length, 0);
-    assert.equal(f.window.ACPSurfaceHost.activeSurface(), target);
-    assert.equal(f.window.__acpWebkitPageCopiesApplied, index + 1);
-    assert.equal(f.window.__acpWebkitPageCopiesLast.to, target);
-    assert.equal(f.body.children.length, 0);
-  }
-  assert.equal(native.nativeUpdate(), null);
-  assert.equal(f.window.__acpWebkitNewsLiveCoverApplied, undefined);
-  assert.equal(f.window.__acpWebkitCoverStageApplied, undefined);
-  assert.equal(f.calls.filter(call => call === 'commit').length, 6);
-  assert.equal(f.calls.filter(call => call === 'acp:surface-settled').length, 6);
-});
+for (const style of ['grow-fade', 'crossfade']) {
+  test(`real host completes all six ${style} routes with one commit each and no native snapshots`, async () => {
+    const f = fixture({ fadeCopies: true, liveCover: true, style });
+    const native = installRealHost(f);
+    f.context.document.documentElement.dataset.transitionStyle = style;
+    f.refresh.resolve(true); f.forecast.resolve(); f.completion.resolve(); f.image.resolve();
+    const routes = ['weather', 'news', 'clock', 'weather', 'news', 'clock'];
+    for (const [index, target] of routes.entries()) {
+      const pending = f.window.ACPSurfaceHost.navigate(target, { history: false,
+        source: index < 3 ? 'webkit-read-only-surface-trial' : 'navigation-link' });
+      await flush();
+      assert.equal(f.window.ACPSurfaceHost.isTransitioning(), true);
+      await f.finishFrames();
+      assert.equal((await pending).accepted, true);
+      assert.equal(f.animations.length, 0);
+      assert.equal(f.window.ACPSurfaceHost.activeSurface(), target);
+      assert.equal(f.window.__acpWebkitPageCopiesApplied, index + 1);
+      const state = f.window.__acpWebkitPageCopiesLast;
+      assert.equal(state.to, target);
+      assert.equal(state.style, style);
+      assert.equal(state.renderer, style === 'crossfade' ? 'frame-opacity' : 'frame-transform');
+      assert.equal(state.phase, 'released');
+      assert.equal(f.body.children.length, 0);
+    }
+    assert.equal(native.nativeUpdate(), null);
+    assert.equal(f.window.__acpWebkitNewsLiveCoverApplied, undefined);
+    assert.equal(f.window.__acpWebkitCoverStageApplied, undefined);
+    assert.equal(f.calls.filter(call => call === 'commit').length, 6);
+    assert.equal(f.calls.filter(call => call === 'acp:surface-settled').length, 6);
+  });
 
-test('Grow/fade background navigation bypasses copies and native capture', async () => {
-  const f = fixture({ growCopies: true, style: 'grow-fade' });
-  const native = installRealHost(f);
-  f.context.document.documentElement.dataset.transitionStyle = 'grow-fade';
-  f.refresh.resolve(true); f.forecast.resolve(); f.completion.resolve();
-  assert.equal((await f.window.ACPSurfaceHost.navigate('weather', { history: false, animate: false })).accepted, true);
-  assert.equal(native.nativeUpdate(), null);
-  assert.equal(f.animations.length, 0);
-  assert.equal(f.window.__acpWebkitPageCopiesApplied, undefined);
-});
-
-test('Grow/fade obeys short, long, zero and reduced-motion duration budgets', async () => {
-  for (const [duration, reduced] of [[300, false], [1200, false], [2000, false], [0, false], [2000, true]]) {
-    const f = fixture({ growCopies: true, duration, style: 'grow-fade' });
-    f.window.matchMedia = () => ({ matches: reduced });
-    const prepared = await f.registry.get('clock').prepare({ from: 'news' });
-    const pending = prepared.copyCommit({ commit: async () => {} });
-    await flush();
-    const expected = reduced ? 0 : duration;
-    await f.finishFrames();
-    await pending;
-    const state = f.window.__acpWebkitPageCopiesLast;
-    assert.equal(state.durationMs, expected);
+  test(`${style} background navigation bypasses copies and native capture`, async () => {
+    const f = fixture({ fadeCopies: true, style });
+    const native = installRealHost(f);
+    f.context.document.documentElement.dataset.transitionStyle = style;
+    f.refresh.resolve(true); f.forecast.resolve(); f.completion.resolve();
+    assert.equal((await f.window.ACPSurfaceHost.navigate('weather', { history: false, animate: false })).accepted, true);
+    assert.equal(native.nativeUpdate(), null);
     assert.equal(f.animations.length, 0);
-    assert.ok(state.elapsedMs >= expected && state.elapsedMs < expected + 40);
-    assert.equal(state.frames > 0, expected > 0);
-    assert.equal(state.samples.at(-1).incoming.opacity, '1');
-    assert.equal(f.body.children.length, 0);
-  }
-});
+    assert.equal(f.window.__acpWebkitPageCopiesApplied, undefined);
+  });
+
+  test(`${style} obeys short, long, zero and reduced-motion duration budgets`, async () => {
+    for (const [duration, reduced] of [[300, false], [1200, false], [2000, false], [0, false], [2000, true]]) {
+      const f = fixture({ fadeCopies: true, duration, style });
+      f.window.matchMedia = () => ({ matches: reduced });
+      const prepared = await f.registry.get('clock').prepare({ from: 'news' });
+      const pending = prepared.copyCommit({ commit: async () => {} });
+      await flush();
+      const expected = reduced ? 0 : duration;
+      await f.finishFrames();
+      await pending;
+      const state = f.window.__acpWebkitPageCopiesLast;
+      assert.equal(state.durationMs, expected);
+      assert.equal(f.animations.length, 0);
+      assert.ok(state.elapsedMs >= expected && state.elapsedMs < expected + 40);
+      assert.equal(state.frames > 0, expected > 0);
+      assert.equal(state.samples.at(-1).incoming.opacity, '1');
+      assert.equal(f.body.children.length, 0);
+    }
+  });
+}
 
 test('Grow/fade keeps copy layout fixed during motion and preserves the scrolled content', async () => {
-  const f = fixture({ growCopies: true, style: 'grow-fade' });
+  const f = fixture({ fadeCopies: true, style: 'grow-fade' });
   f.scroller.scrollTop = 120;
   const prepared = await f.registry.get('weather').prepare({ from: 'clock' });
   const pending = prepared.copyCommit({ commit: async () => { f.scroller.scrollTop = 35; } });
@@ -669,7 +731,7 @@ test('Grow/fade keeps copy layout fixed during motion and preserves the scrolled
 
 test('Grow/fade preparation, frame-loop and final handoff failures free copies and prior visibility', async () => {
   for (const failure of ['commit', 'frame-loop', 'handoff']) {
-    const f = fixture({ growCopies: true, style: 'grow-fade', duration: failure === 'frame-loop' ? 2000 : 0 });
+    const f = fixture({ fadeCopies: true, style: 'grow-fade', duration: failure === 'frame-loop' ? 2000 : 0 });
     f.screen.style.visibility = 'visible';
     let ticks = 0;
     f.context.nextFrame = async () => {

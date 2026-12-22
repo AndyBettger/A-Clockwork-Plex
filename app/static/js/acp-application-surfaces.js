@@ -702,20 +702,22 @@
     };
   }
 
-  async function animateGrowFadeCopies(outgoing, incoming, duration, state) {
-    // Lay out and scroll each copy once. Move its viewport as a unit so the
-    // forecast cards and News text keep their layout throughout the fade.
+  async function animateFadeCopies(outgoing, incoming, duration, state) {
+    // Lay out and scroll each copy once. Only Grow and fade moves the
+    // viewports. Crossfade keeps the forecast cards and News text stationary.
+    const grow = state.style === 'grow-fade';
     for (const { mask, layer } of [outgoing, incoming]) {
       layer.style.setProperty('transform', 'none', 'important');
-      Object.assign(mask.style, { transformOrigin: '50% 50%', willChange: 'transform, opacity' });
+      mask.style.willChange = grow ? 'transform, opacity' : 'opacity';
+      if (grow) mask.style.transformOrigin = '50% 50%';
     }
-    const place = (mask, scale, drift, opacity) => {
-      mask.style.transform = `translateY(${drift}px) scale(${scale})`;
-      mask.style.opacity = String(opacity);
-    };
     const present = (progress) => {
-      place(outgoing.mask, 1 - .015 * progress, -7 * progress, 1 - progress);
-      place(incoming.mask, .976 + .024 * progress, 10 * (1 - progress), progress);
+      outgoing.mask.style.opacity = String(1 - progress);
+      incoming.mask.style.opacity = String(progress);
+      if (grow) {
+        outgoing.mask.style.transform = `translateY(${-7 * progress}px) scale(${1 - .015 * progress})`;
+        incoming.mask.style.transform = `translateY(${10 * (1 - progress)}px) scale(${.976 + .024 * progress})`;
+      }
     };
     const sample = (point) => {
       const read = (mask) => {
@@ -725,7 +727,8 @@
       state.samples.push({ point, outgoing: read(outgoing.mask), incoming: read(incoming.mask) });
     };
     Object.assign(state, {
-      renderer: 'frame-transform', frames: 0, elapsedMs: 0, maxFrameGapMs: 0, samples: [],
+      renderer: grow ? 'frame-transform' : 'frame-opacity',
+      frames: 0, elapsedMs: 0, maxFrameGapMs: 0, samples: [],
     });
     present(duration > 0 ? 0 : 1);
     sample(duration > 0 ? 'start' : 'final');
@@ -759,7 +762,7 @@
 
   async function preparedPageCopyCommit(from, to, style, commit) {
     // Developer-only copies with explicit final styles and a covered handoff.
-    // Grow/fade avoids native snapshot teardown; Cover retains its width masks.
+    // Both fades avoid native snapshot teardown. Cover retains its width masks.
     const cover = style === 'cover-reveal';
     const className = cover ? 'acp-webkit-news-cover-viewport' : 'acp-webkit-page-copy-viewport';
     const width = window.innerWidth;
@@ -804,7 +807,7 @@
       state.phase = 'animating';
 
       if (!cover) {
-        await animateGrowFadeCopies(outgoing, incoming, duration, state);
+        await animateFadeCopies(outgoing, incoming, duration, state);
       } else {
         const outgoingFrames = [
           { width: `${width}px`, opacity: 1, borderRadius: '0px' },
@@ -957,6 +960,9 @@
     surfaceHost.register(surface, {
       async prepare({ from } = {}) {
         const record = await ensureMounted(surface);
+        const fadeTrial = window.__acpWebkitFadeCopyTrial === true;
+        const newsCoverTrial = surface === 'news' && window.__acpWebkitNewsLiveCoverTrial === true;
+        const trialStyle = fadeTrial || newsCoverTrial ? applicationTransitionStyle() : '';
         let activatedBeforeSnapshot = false;
 
         const publishActivation = (options = {}) => {
@@ -984,11 +990,10 @@
           async liveCommit({ commit } = {}) {
             await ordinaryLiveCommit(from, commit);
           },
-          ...(window.__acpWebkitGrowFadeCopyTrial === true && applicationTransitionStyle() === 'grow-fade'
-            ? { copyCommit: ({ commit }) => preparedPageCopyCommit(from, surface, 'grow-fade', commit) }
+          ...(fadeTrial && ['grow-fade', 'crossfade'].includes(trialStyle)
+            ? { copyCommit: ({ commit }) => preparedPageCopyCommit(from, surface, trialStyle, commit) }
             : {}),
-          ...(surface === 'news' && window.__acpWebkitNewsLiveCoverTrial === true
-            && applicationTransitionStyle() === 'cover-reveal'
+          ...(newsCoverTrial && trialStyle === 'cover-reveal'
             ? { coverCommit: ({ commit }) => newsLiveCoverCommit(from, commit) }
             : {}),
           async stageViewTransition({ commit } = {}) {

@@ -1,3 +1,18 @@
+## 22 December 2026 — Crossfade retest
+
+**CF-001 failed visually on plexamp-bedroom on 18 November.** The 02:35:16 output shows WebKitGTK 2.54.0 at 853×480 with forced SHM, saved Crossfade and matching CSS timings of 2000ms for pages and 1000ms for the drawer. All six routes changed and settled. Six native transitions started, became ready and finished with zero errors. Both sampled Crossfade effects reported 2000ms. No page copies ran. The output does not identify the Git revision.
+
+The 02:34:02 WayVNC recording shows the outgoing page briefly returning after the destination is already visible. The operator also reported a News rendering glitch.
+
+| Time in recording | Input | Visible during handoff |
+| --- | --- | --- |
+| 19.39s | F3 | Weather heading and forecast appear over News again |
+| 31.40s | Drawer Weather | Clock digits return over Weather |
+| 39.37s | Drawer News | Weather heading and forecast return over News |
+
+**CF-002 local checks.** The configured preview uses the Grow and fade preparation and release sequence with opacity-only updates. Regression tests cover delayed News content, both sets of three routes, hidden source during handoff, cleanup, zero duration and reduced motion. All 67 JavaScript tests passed.
+
+A headless Playwright WebKit run used the Flask templates, sample News stories and 853×480 viewport with the same timings. The three F-key bridge calls and three drawer clicks all settled with `frame-opacity`, no native captures and zero copies left attached. Frame loops took 2001–2015ms. The first three copied News cards matched the live cards' positions and sizes on 247 sampled frames across both entries. The Pi still needs a visual check for flashing, card rendering and drawer selection. [Pi procedure](webkit-transition-settings.md) · [Attempt log](webkit-transition-results.csv)
 
 ## 18 November 2026 — Grow and fade passes Round 1
 

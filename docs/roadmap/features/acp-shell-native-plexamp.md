@@ -1,9 +1,17 @@
 # ACP shell / native Linux Plexamp — #94
 
 **Status:** ACTIVE — Phase A complete; Phase B native navigation functionally accepted on development Pi, but visual Audio ownership remains unresolved. **Selected next direction:** GTK3-managed WebKitGTK shell with native Plexamp as a separate Wayland Flatpak. This is a design decision, **not an implemented migration or production release**.  
-**Working branch:** `feature/acp-shell-native-plexamp` · **Updated:** 18 November 2026\
+**Working branch:** `feature/acp-shell-native-plexamp` · **Updated:** 22 December 2026\
 **Project overview:** [ROADMAP.md](../ROADMAP.md) · **Preserved #94 detailed chronology:** [progress history through 29 October](acp-shell-native-plexamp-progress-history-through-2026-10-29.md) · **Test evidence:** [test catalogue](../../development/testing/test-catalogue.md).
 
+
+## 22 December 2026 — Crossfade retest
+
+**CF-001 failed visually on 18 November.** All six routes settled with the saved 2000/1000ms timings. The outgoing page briefly reappeared on both input methods, including Weather over News. The operator also reported a News rendering glitch. [Recording and log evidence](../../development/testing/test-catalogue.md#22-december-2026--crossfade-retest)
+
+**CF-002 is ready for the Pi.** The configured WebKit preview now uses the same page preparation and handoff that passed for Grow and fade. Crossfade holds both pages still and changes opacity on each frame. The incoming copy stays opaque while the live destination paints. The normal browser, forced Cover comparison and other styles keep their existing routes.
+
+Repeat F2 → F3 → F1 and drawer Weather → News → Home at 2000/1000ms. Check both News entries and the second after each handoff. Continue to Horizontal slide once this passes. [Pi procedure](../../development/testing/webkit-transition-settings.md) · [Results CSV](../../development/testing/webkit-transition-results.csv)
 
 ## 18 November 2026 — Grow and fade passes Round 1 on the Pi
 
