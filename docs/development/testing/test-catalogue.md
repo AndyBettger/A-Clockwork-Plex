@@ -1,3 +1,24 @@
+## 22 December 2026 — Crossfade passes Round 1
+
+**CF-002 passed on `plexamp-bedroom` at `d97980a7`.** The first session in the 01:25 command output covers the six routes in the 01:11:45 WayVNC recording. WebKitGTK 2.54.0 ran at 853×480 with forced shared memory. Saved settings and CSS agreed on Crossfade, a 2000ms page transition and a 1000ms drawer transition. All six routes settled with zero failures. Each used `frame-opacity` and released both copies. No native transitions ran.
+
+| Input | Route | Preparation (ms) | Frame loop (ms) | Callbacks | Longest gap (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| F2 | Clock → Weather | 816 | 2040 | 42 | 147 |
+| F3 | Weather → News | 1184 | 2007 | 42 | 137 |
+| F1 | News → Clock | 279 | 2026 | 45 | 89 |
+| Drawer | Clock → Weather | 350 | 2027 | 43 | 70 |
+| Drawer | Weather → News | 389 | 2015 | 42 | 148 |
+| Drawer | News → Clock | 318 | 2006 | 42 | 151 |
+
+The first News entry took 1184ms to prepare, including a 692ms wait for content. The second took 389ms to prepare with a 94ms content wait. Both refreshed and decoded the logo. Preparation precedes the timed fade. Every sampled transform was `none`. All six fades ended with outgoing opacity 0 and incoming opacity 1.
+
+The operator reported that the result looked good. In the recording, Weather blends into News around 21s by F3 and 40s by drawer. The logo and cards stay aligned through both handoffs (around 23s and 42s). The old page does not flash back in the reviewed frames. The drawer highlights Weather, News and Home in turn, then closes to the indicator on Clock.
+
+Two later sessions are separate. Clock → Settings settled once. The last Clock → Weather sample was still animating when logging ended. Neither contributes to the six-route result.
+
+**Next up is Horizontal slide (HS-001)** at the same timings. [Pi procedure](webkit-transition-settings.md) · [Results CSV](webkit-transition-results.csv)
+
 ## 22 December 2026 — Crossfade retest
 
 **CF-001 failed visually on plexamp-bedroom on 18 November.** The 02:35:16 output shows WebKitGTK 2.54.0 at 853×480 with forced SHM, saved Crossfade and matching CSS timings of 2000ms for pages and 1000ms for the drawer. All six routes changed and settled. Six native transitions started, became ready and finished with zero errors. Both sampled Crossfade effects reported 2000ms. No page copies ran. The output does not identify the Git revision.

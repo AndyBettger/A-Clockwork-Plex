@@ -8,11 +8,11 @@ Issue #94, development Pi only. This checks saved Settings against the ephemeral
 
 [Results CSV](webkit-transition-results.csv) is the maintained attempt log: one row per style/attempt, with timings, Settings/API evidence, visual result, next action and attachment names. Preserve failed attempts when appending retests. Blank measurements mean no result, not zero or PASS. Earlier preview acceptance is separate from this standardized round.
 
-**Grow and fade passed. Crossfade needs a Pi retest (CF-002).** On 18 November all six CF-001 routes finished, but the old page flashed back with both input methods. Weather reappeared over News twice in the recording. Keep the same timings and repeat Crossfade before Horizontal slide. [Pi evidence and local checks](test-catalogue.md#22-december-2026--crossfade-retest) · [Grow and fade pass](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1)
+**Two of nine styles have passed. Horizontal slide (HS-001) is next.** [Grow and fade](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1) and [Crossfade](test-catalogue.md#22-december-2026--crossfade-passes-round-1) passed on both inputs. Crossfade used stationary page copies on the retest. Horizontal slide still uses native WebKit transitions, so check for a return of the [old-page flash](test-catalogue.md#22-december-2026--crossfade-retest).
 
 ## Start the Settings-driven preview
 
-In the **normal ACP window**, check **Settings → Display → Motion**. Keep **Crossfade**, **page transition 2000ms** and **navigation transition 1000ms**. Save only if a setting changed. Close any older preview with Escape. On the feature branch, pull the new script and start a fresh preview for CF-002.
+In the **normal ACP window**, open **Settings → Display → Motion**. Choose **Horizontal slide**. Leave **page transition at 2000ms** and **navigation transition at 1000ms**, then save. Close any older preview with Escape. The preview code at `d97980a7` already supports HS-001.
 
 ```bash
 cd ~/A-Clockwork-Plex &&
@@ -50,9 +50,9 @@ For each style, run **F2 → F3 → F1** from Clock, then **drawer Weather → N
 | Spatial row (prototype) | `spatial-row` | Clock↔News traverses Weather; configured duration covers the whole movement |
 | Instant | `none` | No timed page animation; a stored page duration does not enable one |
 
-**CF-002 checks.** The pages should stay in place as one fades out and the other fades in. Watch for the clock digits over Weather, the Weather heading returning over News, and any jump in the News logo or cards. Confirm that the drawer selection and final pill are correct. Keep the command output with the recording.
+**HS-001 checks.** The outgoing page fades as it moves slightly left (4% of the viewport width). The destination fades in from slightly to the right (5%). News goes directly back to Clock. Only Spatial row passes through Weather on the way. Watch for the old page flashing back, especially Weather over News. Check that the logo and cards move together, the drawer highlights the destination and the pill returns on Clock.
 
-At rest after the final Home route, expect `configuredSettings.matches` to be true, style `crossfade`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. Both `changed` and `settled` should reach 6, with zero failures. Expect `pageCopiesApplied` of 6, `pageCopies.renderer` of `frame-opacity`, phase `released`, duration 2000ms, and zero attached copies or native transitions. Both transforms should stay `none`. If the preview reports native Crossfade effects, check the revision and relaunch before judging the result.
+At rest after the final Home route, expect `configuredSettings.matches` to be true, style `horizontal-slide`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. Both `changed` and `settled` should reach 6 with zero failures. In day mode expect `nativeTransitions.started`, `ready` and `finished` to reach 6 each with zero promise failures. Expect no page copies or frame strips. When WebKit exposes effect timings, check `acp-in-horizontal-slide` and `acp-out-horizontal-slide` for 2000ms each. Keep the output with the recording even if all counters look good.
 
 For later normal day-renderer tests: the remaining ordinary styles use **6 native transitions**, Cover **4 native + 2 News copy reveals**, Spatial **6 frame-strip movements**, Instant **no native/copy/strip animation**. No retained guard/mask/strip at rest. Record `astronomyNightActive` and actual renderer: the existing Astronomy Red live-DOM path can legitimately replace native capture. Native promise failures, incomplete content waits, incorrect style/duration, visual artifacts or missing route completion are not passes.
 

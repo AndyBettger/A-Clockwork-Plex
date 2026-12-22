@@ -5,6 +5,12 @@
 **Project overview:** [ROADMAP.md](../ROADMAP.md) · **Preserved #94 detailed chronology:** [progress history through 29 October](acp-shell-native-plexamp-progress-history-through-2026-10-29.md) · **Test evidence:** [test catalogue](../../development/testing/test-catalogue.md).
 
 
+## 22 December 2026 — Crossfade passes Round 1 on the Pi
+
+**CF-002 passed on `d97980a7`.** All six keyboard and drawer routes settled. Weather never flashed back over News in the reviewed frames, and the cards stayed aligned on both visits. The six fades took 2006–2040ms after preparation. All copies were released. [Per-route timings and recording notes](../../development/testing/test-catalogue.md#22-december-2026--crossfade-passes-round-1)
+
+**Horizontal slide (HS-001) is next.** Two of nine styles have passed. Keep page 2000ms and drawer open/close 1000ms. The preview uses native WebKit transitions for this style. Check the short slide, both News entries and the second after every handoff. [Pi procedure](../../development/testing/webkit-transition-settings.md) · [Results CSV](../../development/testing/webkit-transition-results.csv)
+
 ## 22 December 2026 — Crossfade retest
 
 **CF-001 failed visually on 18 November.** All six routes settled with the saved 2000/1000ms timings. The outgoing page briefly reappeared on both input methods, including Weather over News. The operator also reported a News rendering glitch. [Recording and log evidence](../../development/testing/test-catalogue.md#22-december-2026--crossfade-retest)
