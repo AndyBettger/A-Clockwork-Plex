@@ -5,6 +5,12 @@
 **Project overview:** [ROADMAP.md](../ROADMAP.md) · **Preserved #94 detailed chronology:** [progress history through 29 October](acp-shell-native-plexamp-progress-history-through-2026-10-29.md) · **Test evidence:** [test catalogue](../../development/testing/test-catalogue.md).
 
 
+## 22 December 2026 — Horizontal slide passes Round 1
+
+**HS-002 passed on the Pi at `a707bb32`.** All six keyboard and drawer routes settled. The reviewed frames showed no return of the outgoing page and no vertical line through the News menu on either visit. [Recording and timing evidence](../../development/testing/test-catalogue.md#22-december-2026--horizontal-slide-passes-round-1)
+
+**Round 1 has 3 of 9 passes.** Run Vertical lift (VL-001) next at 2000ms for pages and 1000ms for the drawer. Watch both News entries and the end of each lift. [Pi procedure](../../development/testing/webkit-transition-settings.md) · [Results CSV](../../development/testing/webkit-transition-results.csv)
+
 ## 22 December 2026 — Horizontal slide retest
 
 **HS-001 failed on `914e7f30`.** All six native transitions completed, yet the outgoing page briefly returned on every route. A vertical line crossed the BBC logo and category menu during both News entries. The measured News layout stayed stable. [Recording timestamps and local checks](../../development/testing/test-catalogue.md#22-december-2026--horizontal-slide-retest)

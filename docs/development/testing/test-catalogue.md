@@ -1,3 +1,22 @@
+## 22 December 2026 — Horizontal slide passes Round 1
+
+**HS-002 passed on `plexamp-bedroom` at `a707bb32`.** WebKitGTK 2.54.0 ran at 853×480 with forced shared memory. Saved settings, effective style and CSS agreed on Horizontal slide with 2000ms for pages and 1000ms for the drawer. All six routes settled without errors. Each used `frame-transform` and released both copies. No native transitions ran.
+
+| Input | Route | Preparation (ms) | Frame loop (ms) | Callbacks | Longest gap (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| F2 | Clock → Weather | 827 | 2020 | 44 | 88 |
+| F3 | Weather → News | 501 | 2015 | 44 | 158 |
+| F1 | News → Clock | 259 | 2012 | 48 | 107 |
+| Drawer | Clock → Weather | 364 | 2028 | 44 | 81 |
+| Drawer | Weather → News | 441 | 2007 | 43 | 113 |
+| Drawer | News → Clock | 316 | 2026 | 46 | 129 |
+
+The frame loop starts after preparation. On every route the outgoing copy finished at opacity 0 and the destination at opacity 1 with zero offset. Both News refreshes completed and the logo decoded. Content waits were 127ms by F3 and 148ms by drawer.
+
+Review covered only the first 56 seconds of the 01:55:21 WayVNC recording. The operator reported a clear improvement. No outgoing page returned in the sampled frames at the six handoffs. The BBC logo and category buttons stayed clear during both News entries (17.64–19.04s and 37.65–39.05s). The drawer highlighted Weather, News and Home in turn. Clock showed the indicator again by 51s.
+
+**Next up is Vertical lift (VL-001)** at the same timings. A separate headless WebKit 26.5 check with sample content at 853×480 completed the six routes with six native transitions and no page copies. After Clock settled, both vertical effects reported 2000ms on every route. Starting the first route 450ms after setup also picked up a 1280ms entry animation. Waiting 2.5s before the first route removed that extra sample. The Pi visual check remains open. [Pi procedure](webkit-transition-settings.md) · [Results CSV](webkit-transition-results.csv)
+
 ## 22 December 2026 — Horizontal slide retest
 
 **HS-001 failed visually on `plexamp-bedroom` at `914e7f30`.** The 01:36:55 output shows WebKitGTK 2.54.0 at 853×480 with forced shared memory. The saved style, effective style and CSS timings agreed on Horizontal slide with 2000ms for pages and 1000ms for the drawer. All six native transitions started, became ready and finished with zero errors. Both slide effects reported 2000ms on every route. All guards were released.

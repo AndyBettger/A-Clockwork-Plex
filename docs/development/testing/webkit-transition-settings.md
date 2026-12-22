@@ -8,11 +8,11 @@ Issue #94, development Pi only. This checks saved Settings against the ephemeral
 
 [Results CSV](webkit-transition-results.csv) is the maintained attempt log: one row per style/attempt, with timings, Settings/API evidence, visual result, next action and attachment names. Preserve failed attempts when appending retests. Blank measurements mean no result, not zero or PASS. Earlier preview acceptance is separate from this standardized round.
 
-**Two of nine styles have passed. Retest Horizontal slide (HS-002).** [Grow and fade](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1) and [Crossfade](test-catalogue.md#22-december-2026--crossfade-passes-round-1) passed on both inputs. [HS-001](test-catalogue.md#22-december-2026--horizontal-slide-retest) flashed the outgoing page on every route and showed a vertical line through the News menu on both entries. Check both faults before moving to Vertical lift.
+**Three of nine styles have passed. Next up is Vertical lift (VL-001).** [Grow and fade](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1), [Crossfade](test-catalogue.md#22-december-2026--crossfade-passes-round-1) and [Horizontal slide](test-catalogue.md#22-december-2026--horizontal-slide-passes-round-1) passed on both inputs. The Horizontal slide retest showed no flash of the outgoing page and no line through the News menu.
 
 ## Start the Settings-driven preview
 
-Keep **Horizontal slide**, **page transition 2000ms** and **navigation transition 1000ms** in the normal ACP window under **Settings → Display → Motion**. Close any older preview with Escape. Pull the new code and launch a fresh preview for HS-002.
+Close any older preview with Escape. In the normal ACP window, open **Settings → Display → Motion**, choose **Vertical lift** and save. Keep **page transition 2000ms** and **navigation transition 1000ms**. Launch a fresh preview and let Clock finish appearing before pressing F2.
 
 ```bash
 cd ~/A-Clockwork-Plex &&
@@ -50,9 +50,9 @@ For each style, run **F2 → F3 → F1** from Clock, then **drawer Weather → N
 | Spatial row (prototype) | `spatial-row` | Clock↔News traverses Weather; configured duration covers the whole movement |
 | Instant | `none` | No timed page animation; a stored page duration does not enable one |
 
-**HS-002 checks.** The outgoing page fades as it moves left by 4% of the viewport width. The destination fades in from 5% to the right. News returns directly to Clock. Watch the BBC logo and the middle of the category buttons while News slides in on both inputs. The thin vertical line through them should be gone. The category scrollbar on the right is expected. Look for a flash of the outgoing page at the end of all six routes. Check the drawer selection and final pill.
+**VL-001 checks.** The outgoing page fades as it moves up by 4% of the screen height. The next page fades in from 5% below its resting position. News returns directly to Clock. On both News entries watch the BBC logo, category buttons and story cards. A scrollbar at the right edge of the menu is expected. Look for a line through the menu or a brief return of the previous page after any of the six lifts. Check the drawer selection and final pill.
 
-At rest after the final Home route, expect `configuredSettings.matches` to be true, style `horizontal-slide`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. Expect `changed`, `settled` and `pageCopiesApplied` to reach 6 with zero failures. Check `pageCopies.renderer` is `frame-transform`, phase `released`, duration 2000ms, with zero attached copies and zero native transitions. The final incoming page should be fully opaque with zero horizontal offset. Keep the command output and recording.
+After the final Home route, check for `configuredSettings.matches` set to true, style `vertical-lift`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. In normal day mode, `changed`, `settled` and the native `started`, `ready` and `finished` counts should each reach 6. Expect zero failures, zero `pageCopiesApplied` and no remaining guards. Where exposed, `acp-in-vertical-lift` and `acp-out-vertical-lift` should each report 2000ms. Keep the command output and recording.
 
 For later normal day-renderer tests: the remaining ordinary styles use **6 native transitions**, Cover **4 native + 2 News copy reveals**, Spatial **6 frame-strip movements**, Instant **no native/copy/strip animation**. No retained guard/mask/strip at rest. Record `astronomyNightActive` and actual renderer: the existing Astronomy Red live-DOM path can legitimately replace native capture. Native promise failures, incomplete content waits, incorrect style/duration, visual artifacts or missing route completion are not passes.
 
