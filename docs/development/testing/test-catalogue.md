@@ -1,3 +1,24 @@
+## 22 December 2026 — Horizontal slide retest
+
+**HS-001 failed visually on `plexamp-bedroom` at `914e7f30`.** The 01:36:55 output shows WebKitGTK 2.54.0 at 853×480 with forced shared memory. The saved style, effective style and CSS timings agreed on Horizontal slide with 2000ms for pages and 1000ms for the drawer. All six native transitions started, became ready and finished with zero errors. Both slide effects reported 2000ms on every route. All guards were released.
+
+The 01:35:41 WayVNC recording shows a brief return of the outgoing page after the destination is already visible. Times below identify example frames in the recording.
+
+| Input | Route | Time | Visible again |
+| --- | --- | ---: | --- |
+| F2 | Clock → Weather | 13.45s | Clock digits over the forecast |
+| F3 | Weather → News | 19.65s | Weather heading and forecast over News |
+| F1 | News → Clock | 24.73s | News menu and headlines over Clock |
+| Drawer | Clock → Weather | 31.00s | Clock digits over the forecast |
+| Drawer | Weather → News | 38.45s | Weather heading and forecast over News |
+| Drawer | News → Clock | 48.20s | News menu and headlines over Clock |
+
+A separate vertical line crosses the BBC logo and category buttons during both entries (18.86s and 37.87s). It is gone at 20.34s and 39.01s. Both News refreshes and logo decodes completed. The content waits were 298ms and 187ms. The logged positions and sizes for the menu, story area and first three cards were identical during and after both transitions.
+
+**HS-002 is ready for Pi verification.** The configured preview moves two full-size copies using the original slide distances, easing and opacity. The outgoing copy stays hidden while the live page paints under the destination. This avoids the native snapshot path shared by the six failures. The normal browser, forced Cover comparison and other styles are unchanged.
+
+**Local checks.** All 71 JavaScript tests passed. Tests cover the News logo wait, the offsets of both pages during the blend, all six routes, the final handoff, cleanup and zero or reduced motion. A headless WebKit 26.5 comparison used the Flask templates, sample stories and a test logo at 853×480 with the same timings. The original code used six native transitions. HS-002 used six `frame-transform` transitions lasting 2000–2012ms with no native captures or retained copies. On 213 sampled frames across both News entries, the menu, logo, category buttons and cards matched the live layout within 0.01px after accounting for the horizontal offset. The original line did not reproduce on desktop. Both visual checks remain open on the Pi. [Pi procedure](webkit-transition-settings.md) · [Results CSV](webkit-transition-results.csv)
+
 ## 22 December 2026 — Crossfade passes Round 1
 
 **CF-002 passed on `plexamp-bedroom` at `d97980a7`.** The first session in the 01:25 command output covers the six routes in the 01:11:45 WayVNC recording. WebKitGTK 2.54.0 ran at 853×480 with forced shared memory. Saved settings and CSS agreed on Crossfade, a 2000ms page transition and a 1000ms drawer transition. All six routes settled with zero failures. Each used `frame-opacity` and released both copies. No native transitions ran.

@@ -1184,7 +1184,7 @@ def show_window(args, Gtk, Gdk, GLib, WebKit2):
         if args.surface_transition_mode == "configured":
             print("ACP WebKit probe: Settings-driven profile: saved style/page/nav durations; "
                   "no forced style. Content staging, News copies for Cover, "
-                  "Grow/fade frame-transform, Crossfade frame-opacity, "
+                  "Grow/fade and Horizontal slide frame-transform, Crossfade frame-opacity, "
                   "F10 spatial row and F11 navigation enabled. F8 reloads saved Settings "
                   "on Clock; session deadline unchanged. Save changes in the normal ACP "
                   "window; this proxy still refuses writes. Check configuredSettings, "

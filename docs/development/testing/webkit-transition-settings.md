@@ -8,11 +8,11 @@ Issue #94, development Pi only. This checks saved Settings against the ephemeral
 
 [Results CSV](webkit-transition-results.csv) is the maintained attempt log: one row per style/attempt, with timings, Settings/API evidence, visual result, next action and attachment names. Preserve failed attempts when appending retests. Blank measurements mean no result, not zero or PASS. Earlier preview acceptance is separate from this standardized round.
 
-**Two of nine styles have passed. Horizontal slide (HS-001) is next.** [Grow and fade](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1) and [Crossfade](test-catalogue.md#22-december-2026--crossfade-passes-round-1) passed on both inputs. Crossfade used stationary page copies on the retest. Horizontal slide still uses native WebKit transitions, so check for a return of the [old-page flash](test-catalogue.md#22-december-2026--crossfade-retest).
+**Two of nine styles have passed. Retest Horizontal slide (HS-002).** [Grow and fade](test-catalogue.md#18-november-2026--grow-and-fade-passes-round-1) and [Crossfade](test-catalogue.md#22-december-2026--crossfade-passes-round-1) passed on both inputs. [HS-001](test-catalogue.md#22-december-2026--horizontal-slide-retest) flashed the outgoing page on every route and showed a vertical line through the News menu on both entries. Check both faults before moving to Vertical lift.
 
 ## Start the Settings-driven preview
 
-In the **normal ACP window**, open **Settings → Display → Motion**. Choose **Horizontal slide**. Leave **page transition at 2000ms** and **navigation transition at 1000ms**, then save. Close any older preview with Escape. The preview code at `d97980a7` already supports HS-001.
+Keep **Horizontal slide**, **page transition 2000ms** and **navigation transition 1000ms** in the normal ACP window under **Settings → Display → Motion**. Close any older preview with Escape. Pull the new code and launch a fresh preview for HS-002.
 
 ```bash
 cd ~/A-Clockwork-Plex &&
@@ -28,7 +28,7 @@ env -u WEBKIT_DISABLE_DMABUF_RENDERER \
   --seconds 300 --width 853 --height 480 --fullscreen
 ```
 
-The configured profile reads the saved style and both timings. It enables F11 navigation, F10 for Spatial routes, covered content preparation and News copies for Cover Reveal. Both fades update two full-size page copies on each animation frame. Grow and fade also scales and moves the copies. Crossfade changes only their opacity. The outgoing copy is hidden before the live destination paints underneath the opaque incoming copy.
+The configured profile reads the saved style and both timings. It enables F11 navigation, F10 for Spatial routes, covered content preparation and News copies for Cover Reveal. Grow and fade, Crossfade and Horizontal slide update two full-size page copies on each animation frame. Grow and fade scales and moves them, Crossfade changes only their opacity and Horizontal slide moves them sideways while blending. The outgoing copy is hidden before the live destination paints underneath the opaque incoming copy.
 
 Leave F6/F7/F10/F11 untouched during this matrix so the accepted comparison settings stay consistent.
 
@@ -50,9 +50,9 @@ For each style, run **F2 → F3 → F1** from Clock, then **drawer Weather → N
 | Spatial row (prototype) | `spatial-row` | Clock↔News traverses Weather; configured duration covers the whole movement |
 | Instant | `none` | No timed page animation; a stored page duration does not enable one |
 
-**HS-001 checks.** The outgoing page fades as it moves slightly left (4% of the viewport width). The destination fades in from slightly to the right (5%). News goes directly back to Clock. Only Spatial row passes through Weather on the way. Watch for the old page flashing back, especially Weather over News. Check that the logo and cards move together, the drawer highlights the destination and the pill returns on Clock.
+**HS-002 checks.** The outgoing page fades as it moves left by 4% of the viewport width. The destination fades in from 5% to the right. News returns directly to Clock. Watch the BBC logo and the middle of the category buttons while News slides in on both inputs. The thin vertical line through them should be gone. The category scrollbar on the right is expected. Look for a flash of the outgoing page at the end of all six routes. Check the drawer selection and final pill.
 
-At rest after the final Home route, expect `configuredSettings.matches` to be true, style `horizontal-slide`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. Both `changed` and `settled` should reach 6 with zero failures. In day mode expect `nativeTransitions.started`, `ready` and `finished` to reach 6 each with zero promise failures. Expect no page copies or frame strips. When WebKit exposes effect timings, check `acp-in-horizontal-slide` and `acp-out-horizontal-slide` for 2000ms each. Keep the output with the recording even if all counters look good.
+At rest after the final Home route, expect `configuredSettings.matches` to be true, style `horizontal-slide`, CSS timings of 2000ms/1000ms and a 1s drawer/handle. Expect `changed`, `settled` and `pageCopiesApplied` to reach 6 with zero failures. Check `pageCopies.renderer` is `frame-transform`, phase `released`, duration 2000ms, with zero attached copies and zero native transitions. The final incoming page should be fully opaque with zero horizontal offset. Keep the command output and recording.
 
 For later normal day-renderer tests: the remaining ordinary styles use **6 native transitions**, Cover **4 native + 2 News copy reveals**, Spatial **6 frame-strip movements**, Instant **no native/copy/strip animation**. No retained guard/mask/strip at rest. Record `astronomyNightActive` and actual renderer: the existing Astronomy Red live-DOM path can legitimately replace native capture. Native promise failures, incomplete content waits, incorrect style/duration, visual artifacts or missing route completion are not passes.
 
@@ -68,7 +68,7 @@ Page and drawer timing must vary independently. Total request time includes prep
 - `cssPageDuration` / `cssNavigationDuration` expose the actual root CSS timing variables; `navChrome` includes computed drawer/handle transition durations. Page values normalize in 50ms steps, navigation in 20ms steps, retaining zero.
 - `nativeTransitions.lastPresentation` reports the style/requested duration/CSS value at capture and samples available `acp-in-*` / `acp-out-*` animation timings once at native readiness. `not-exposed` / `unavailable` explicitly means no effect-level timing evidence, not a fabricated success. `coverReveal` remains a compatibility alias for these native counters in configured mode.
 - `newsLiveCover.durationMs` and `frameStripLast.durationMs` report the copy/Spatial renderer's actual configured animation budget. `prefersReducedMotion` records the system preference; note any legitimate reduced-motion override.
-- `pageCopies` reports the route, renderer, phase, preparation time, duration budget and frame timings for Grow and fade (`frame-transform`) and Crossfade (`frame-opacity`). Samples record computed opacity and transform at the start, near the middle when a callback is available, and at the end. Zero duration or reduced motion produces just a final sample. The incoming copy ends at opacity 1 and the outgoing copy at 0. `pageCopiesApplied` counts uses and `pageCopyCount` counts copies still attached.
+- `pageCopies` reports the route, renderer, phase, preparation time, duration budget and frame timings for each copy animation. Both **Grow and fade** and **Horizontal slide** use `frame-transform`. Crossfade uses `frame-opacity`. Samples record computed opacity and transform at the start, near the middle when a callback is available, and at the end. Zero duration or reduced motion produces just a final sample. The incoming copy ends at opacity 1 and the outgoing copy at 0. `pageCopiesApplied` counts uses and `pageCopyCount` counts copies still attached.
 - The CSV records whether the old page returned, the fewest frame callbacks, the longest callback gap and the longest frame loop. These three frame statistics use only routes with final frame timings. The last column gives the number of such routes. A route can settle between log samples. Its in-progress values belong in the per-route notes.
 - F8 is an intentional document boundary. Ordinary F1–F5/drawer changes must remain same-document. Check completion/errors and video per style, rather than adding counters across F8 resets.
 

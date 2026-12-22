@@ -497,7 +497,7 @@ class AcpSurfaceHostTests(unittest.TestCase):
     def test_acp_surface_cache_refreshes_content_readiness_trial(self):
         base = BASE.read_text(encoding="utf-8")
         self.assertIn(
-            "js/acp-application-surfaces.js', v='20261222-crossfade-opacity-v8'",
+            "js/acp-application-surfaces.js', v='20261222-horizontal-slide-v9'",
             base,
         )
 

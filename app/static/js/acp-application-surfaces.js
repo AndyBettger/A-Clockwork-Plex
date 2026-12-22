@@ -703,12 +703,14 @@
   }
 
   async function animateFadeCopies(outgoing, incoming, duration, state) {
-    // Lay out and scroll each copy once. Only Grow and fade moves the
-    // viewports. Crossfade keeps the forecast cards and News text stationary.
+    // Lay out and scroll each copy once. Move the whole viewport so the
+    // News rail, logo and cards travel together. Crossfade stays stationary.
     const grow = state.style === 'grow-fade';
+    const slide = state.style === 'horizontal-slide';
+    const moves = grow || slide;
     for (const { mask, layer } of [outgoing, incoming]) {
       layer.style.setProperty('transform', 'none', 'important');
-      mask.style.willChange = grow ? 'transform, opacity' : 'opacity';
+      mask.style.willChange = moves ? 'transform, opacity' : 'opacity';
       if (grow) mask.style.transformOrigin = '50% 50%';
     }
     const present = (progress) => {
@@ -717,6 +719,10 @@
       if (grow) {
         outgoing.mask.style.transform = `translateY(${-7 * progress}px) scale(${1 - .015 * progress})`;
         incoming.mask.style.transform = `translateY(${10 * (1 - progress)}px) scale(${.976 + .024 * progress})`;
+      } else if (slide) {
+        // Match acp-out/in-horizontal-slide, including direct News → Clock.
+        outgoing.mask.style.transform = `translateX(${-4 * progress}vw)`;
+        incoming.mask.style.transform = `translateX(${5 * (1 - progress)}vw)`;
       }
     };
     const sample = (point) => {
@@ -727,7 +733,7 @@
       state.samples.push({ point, outgoing: read(outgoing.mask), incoming: read(incoming.mask) });
     };
     Object.assign(state, {
-      renderer: grow ? 'frame-transform' : 'frame-opacity',
+      renderer: moves ? 'frame-transform' : 'frame-opacity',
       frames: 0, elapsedMs: 0, maxFrameGapMs: 0, samples: [],
     });
     present(duration > 0 ? 0 : 1);
@@ -762,7 +768,7 @@
 
   async function preparedPageCopyCommit(from, to, style, commit) {
     // Developer-only copies with explicit final styles and a covered handoff.
-    // Both fades avoid native snapshot teardown. Cover retains its width masks.
+    // The fades and slide avoid native snapshot teardown. Cover retains its width masks.
     const cover = style === 'cover-reveal';
     const className = cover ? 'acp-webkit-news-cover-viewport' : 'acp-webkit-page-copy-viewport';
     const width = window.innerWidth;
@@ -990,7 +996,7 @@
           async liveCommit({ commit } = {}) {
             await ordinaryLiveCommit(from, commit);
           },
-          ...(fadeTrial && ['grow-fade', 'crossfade'].includes(trialStyle)
+          ...(fadeTrial && ['grow-fade', 'crossfade', 'horizontal-slide'].includes(trialStyle)
             ? { copyCommit: ({ commit }) => preparedPageCopyCommit(from, surface, trialStyle, commit) }
             : {}),
           ...(newsCoverTrial && trialStyle === 'cover-reveal'

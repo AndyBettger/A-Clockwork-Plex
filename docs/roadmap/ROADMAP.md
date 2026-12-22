@@ -10,7 +10,7 @@
 - **Core ACP features:** Clock, Weather, BBC News, AirPlay, Settings and the accepted high-resolution audio/mixer-EQ path are established. Current feature scope and any outstanding integration/merge gates are recorded individually below.
 - **In active development — #94:** a unified native GTK shell for ACP pages and native Plexamp. C3 system Squeekboard and joined GTK navigation have passed bounded physical tests; the current Chromium-owned Audio mixer works but still causes **duplicate GTK/Chromium navigation during transitions**.
 - **Selected architecture, not yet implemented:** host existing ACP HTML/CSS/JS pages in GTK3 + WebKitGTK; keep the native Plexamp Wayland Flatpak separate; use one GTK navigation owner and an Audio overlay that works over either app without switching focus. Preserve Chromium/Headless as rollback during migration.
-- **Next milestone** — test Horizontal slide (HS-001) on the Pi at **page 2000ms / drawer open-close 1000ms**. **Grow and fade** and **Crossfade** have passed Round 1 (2 of 9 styles). [Round 1 results CSV](../development/testing/webkit-transition-results.csv)
+- **Next milestone** — retest Horizontal slide (HS-002) on the Pi at **page 2000ms / drawer open-close 1000ms**. The first run flashed the outgoing page and showed a vertical line in the News menu. **Grow and fade** and **Crossfade** have passed Round 1 (2 of 9 styles). [Round 1 results CSV](../development/testing/webkit-transition-results.csv)
 
 ## Feature portfolio
 
@@ -21,7 +21,7 @@
 | [Touchscreen text entry (#91)](features/touchscreen-text-entry.md) | **Complete for original ACP scope** | Native C3 Squeekboard extension is tracked under #94 |
 | [BBC News (#92)](features/bbc-news.md) | **Complete** | Feed/cache/QR/refresh and theme/status semantics accepted |
 | [High-resolution audio and mixer-EQ (#85)](features/high-resolution-audio.md) | **Physically accepted** | S32_LE / 192 kHz processing, CamillaDSP mixer/EQ, AirPlay and alarms preserved; feature file remains authority for outstanding merge gate and Direct source-rate-native work |
-| [ACP shell / native Plexamp (#94)](features/acp-shell-native-plexamp.md) | **Active — Phase B / WebKit prototype** | Crossfade passed on both inputs. Horizontal slide is next at 2000/1000ms. Controls, resources, native shell ownership, Audio overlay and startup follow. |
+| [ACP shell / native Plexamp (#94)](features/acp-shell-native-plexamp.md) | **Active — Phase B / WebKit prototype** | Horizontal slide needs a Pi retest after two visual defects. Controls, resources, native shell ownership, Audio overlay and startup follow. |
 | [Astronomy](features/astronomy.md) | **Planned** | Touch-first Sun/Moon/planet/observing surface with shared location/time; reserved between Weather and News in future Spatial Row |
 | [Appliance resilience](features/appliance-resilience.md) | **Planned, with investigations underway** | Storage/SD reliability, system time, offline recovery and future SSD/installer hardening |
 | [Events calendar](features/events-calendar.md) | **Planned** | Touch-friendly, cache-first events with defined source and stale/offline behaviour |
@@ -34,7 +34,7 @@
 
 **Next development steps** (detailed scope/checks live in [#94](features/acp-shell-native-plexamp.md)):
 
-1. Run Horizontal slide (HS-001) on the six keyboard and drawer routes at 2000/1000ms. Check both News entries and watch for the previous page returning after the slide. Continue the [saved-style matrix](../development/testing/webkit-transition-settings.md) in order, moving to faster timings once all nine styles pass. The [#94 GTK3/WebKitGTK prototype](features/acp-shell-native-plexamp.md) also needs News control, resource and Squeekboard integration checks. Retain Chromium rollback.
+1. Repeat Horizontal slide (HS-002) on the six keyboard and drawer routes at 2000/1000ms. Check the News menu during both slides and the second after each transition. Continue the [saved-style matrix](../development/testing/webkit-transition-settings.md) in order, moving to faster timings once all nine styles pass. The [#94 GTK3/WebKitGTK prototype](features/acp-shell-native-plexamp.md) also needs News control, resource and Squeekboard integration checks. Retain Chromium rollback.
 2. Connect the accepted GTK navigation to the WebKit host and native Plexamp, then build an independent Audio overlay using the existing backend and EQ controls. Recheck no duplicate navigation and no unintended focus change.
 3. Prototype a coordinated visual reveal for ACP ↔ native Plexamp. True live window embedding is **not** available through GTK3 on native Wayland; any snapshot-assisted Spatial Row is optional and must pass resource/focus tests.
 4. After physical acceptance, complete B4.4 supervised startup, recovery, installer integration and native Plexamp Backup/Restore/Reset. Retain the known-good fallback.
